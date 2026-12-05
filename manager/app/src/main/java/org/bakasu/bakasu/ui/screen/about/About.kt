@@ -2,7 +2,6 @@ package org.bakasu.bakasu.ui.screen.about
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,7 +36,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -242,7 +240,7 @@ private fun StatusCard() {
 
     Surface(
         modifier = Modifier
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(16.dp))
             .renderBackgroundBlur(),
         color =
             if (themeConfig.isEnableBlurExp) {
@@ -250,20 +248,12 @@ private fun StatusCard() {
             } else {
                 MaterialTheme.colorScheme.surfaceContainer.copy(cardConfig.cardAlpha)
             },
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.42f)),
-        shape = RoundedCornerShape(24.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = RoundedCornerShape(16.dp),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(
-                            accent.copy(alpha = 0.16f),
-                            Color.Transparent,
-                        ),
-                    ),
-                )
                 .padding(vertical = 26.dp, horizontal = 16.dp),
         ) {
             Column(
@@ -274,7 +264,7 @@ private fun StatusCard() {
                 CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.secondary) {
                     Surface(
                         shape = RoundedCornerShape(20.dp),
-                        border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     ) {
                         Image(

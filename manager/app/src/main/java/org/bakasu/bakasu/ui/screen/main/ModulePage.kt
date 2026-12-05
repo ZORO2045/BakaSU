@@ -1278,15 +1278,17 @@ fun ModuleItem(
         isEnabled = module.enabled
     }
 
-    val borderColor = when {
-        module.remove -> MaterialTheme.colorScheme.error.copy(alpha = 0.52f)
-        isEnabled -> MaterialTheme.colorScheme.primary.copy(alpha = 0.48f)
-        else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)
+    // Keep the border neutral; state is already communicated by the switch.
+    // Only a module pending removal gets a coloured outline.
+    val borderColor = if (module.remove) {
+        MaterialTheme.colorScheme.error.copy(alpha = 0.5f)
+    } else {
+        MaterialTheme.colorScheme.outlineVariant
     }
 
     Surface(
         modifier = Modifier
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(16.dp))
             .renderBackgroundBlur(),
         color =
             if (themeConfig.isEnableBlurExp) {
@@ -1295,7 +1297,7 @@ fun ModuleItem(
                 MaterialTheme.colorScheme.surfaceBright.copy(cardConfig.cardAlpha)
             },
         border = BorderStroke(1.dp, borderColor),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(16.dp),
     ) {
         val textDecoration = if (!module.remove) null else TextDecoration.LineThrough
         val interactionSource = remember { MutableInteractionSource() }

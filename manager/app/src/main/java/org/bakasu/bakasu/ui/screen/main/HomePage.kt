@@ -8,13 +8,7 @@ import android.system.Os
 import android.widget.Toast
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -42,42 +36,37 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.twotone.MenuBook
-import androidx.compose.material.icons.twotone.AdminPanelSettings
-import androidx.compose.material.icons.twotone.Android
-import androidx.compose.material.icons.twotone.Block
-import androidx.compose.material.icons.twotone.Bolt
-import androidx.compose.material.icons.twotone.Build
-import androidx.compose.material.icons.twotone.ChevronRight
-import androidx.compose.material.icons.twotone.Close
-import androidx.compose.material.icons.twotone.DeveloperBoard
-import androidx.compose.material.icons.twotone.Download
-import androidx.compose.material.icons.twotone.Error
-import androidx.compose.material.icons.twotone.Extension
-import androidx.compose.material.icons.twotone.FilterList
-import androidx.compose.material.icons.twotone.Group
-import androidx.compose.material.icons.twotone.Info
-import androidx.compose.material.icons.twotone.Memory
-import androidx.compose.material.icons.twotone.PowerSettingsNew
-import androidx.compose.material.icons.twotone.Refresh
-import androidx.compose.material.icons.twotone.RestartAlt
-import androidx.compose.material.icons.twotone.Security
-import androidx.compose.material.icons.twotone.Settings
-import androidx.compose.material.icons.twotone.Smartphone
-import androidx.compose.material.icons.twotone.Tag
-import androidx.compose.material.icons.twotone.TaskAlt
-import androidx.compose.material.icons.twotone.Tune
-import androidx.compose.material.icons.twotone.VolunteerActivism
-import androidx.compose.material.icons.twotone.Warning
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.AdminPanelSettings
+import androidx.compose.material.icons.outlined.Android
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.DeveloperBoard
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Extension
+import androidx.compose.material.icons.outlined.FilterList
+import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.PowerSettingsNew
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.RestartAlt
+import androidx.compose.material.icons.outlined.Security
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Smartphone
+import androidx.compose.material.icons.outlined.Tag
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.VolunteerActivism
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
@@ -98,8 +87,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -108,6 +95,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -152,6 +140,12 @@ import org.bakasu.bakasu.ui.viewmodel.HomeViewModel
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
+// Shared metrics for the home screen. Keeping them in one place is what makes
+// every card line up with the next one.
+private val CardShape = RoundedCornerShape(16.dp)
+private val ScreenPadding = 16.dp
+private val CardGap = 10.dp
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HomePage(
@@ -160,7 +154,6 @@ fun HomePage(
     val context = LocalContext.current
     val viewModel = koinViewModel<HomeViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val themeConfig: ThemeConfig = koinInject()
 
     LaunchedEffect(Unit) {
         viewModel.dispatch(HomeUiAction.AwaitInitialData)
@@ -218,156 +211,57 @@ fun HomePage(
                 .fillMaxSize()
                 .blurSource(),
         ) {
-            if (
-                uiState.isCoreDataLoaded &&
-                uiState.systemStatus.ksuVersion != null &&
-                !uiState.systemStatus.isSafeMode
-            ) {
-                val isDark = isInDarkTheme(themeConfig.forceDarkMode)
-                val auraColor = if (isDark) Color(0xFF22C55E) else Color(0xFF16A34A)
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(innerPadding.calculateTopPadding() + 210.dp)
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    auraColor.copy(alpha = if (isDark) 0.13f else 0.08f),
-                                    Color.Transparent,
-                                ),
-                            ),
-                        ),
-                )
-            }
-
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .nestedScroll(scrollBehavior.nestedScrollConnection)
                     .verticalScroll(scrollState)
                     .padding(
-                        top = innerPadding.calculateTopPadding() + 6.dp,
-                        start = 16.dp,
-                        end = 16.dp,
+                        top = innerPadding.calculateTopPadding() + 4.dp,
+                        start = ScreenPadding,
+                        end = ScreenPadding,
                     ),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 if (uiState.isCoreDataLoaded) {
-                    if (uiState.systemStatus.isManager && !uiState.systemStatus.isFullFeatured) {
-                        if ((
-                                uiState.systemStatus.kernelUAPIVersion
-                                    ?: 1
-                                ) > uiState.systemStatus.managerUAPIVersion
-                        ) {
-                            WarningCard(
-                                message = stringResource(R.string.require_manager_version),
-                                icon = {
-                                    Icon(
-                                        imageVector = Icons.TwoTone.Error,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onErrorContainer,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                },
-                                onClick = {
-                                    if (uiState.systemStatus.isLateLoadMode) return@WarningCard
-                                    navigator.push(Route.Install(preselectedKernelUri = null))
-                                },
-                            )
-                        } else {
-                            WarningCard(
-                                message = if (uiState.systemStatus.lkmMode == true) {
-                                    stringResource(R.string.require_kernel_version)
-                                } else {
-                                    stringResource(R.string.require_kernel_version_gki)
-                                },
-                                icon = {
-                                    Icon(
-                                        imageVector = Icons.TwoTone.Error,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onErrorContainer,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                },
-                                onClick = {
-                                    if (uiState.systemStatus.isLateLoadMode) return@WarningCard
-                                    navigator.push(Route.Install(preselectedKernelUri = null))
-                                },
-                            )
+                    val onInstall: () -> Unit = {
+                        if (!uiState.systemStatus.isLateLoadMode) {
+                            navigator.push(Route.Install(preselectedKernelUri = null))
                         }
-                        Spacer(modifier = Modifier.height(10.dp))
+                    }
+
+                    if (uiState.systemStatus.isManager && !uiState.systemStatus.isFullFeatured) {
+                        val needsNewerManager =
+                            (uiState.systemStatus.kernelUAPIVersion ?: 1) > uiState.systemStatus.managerUAPIVersion
+                        val requirementMessage = when {
+                            needsNewerManager -> stringResource(R.string.require_manager_version)
+                            uiState.systemStatus.lkmMode == true -> stringResource(R.string.require_kernel_version)
+                            else -> stringResource(R.string.require_kernel_version_gki)
+                        }
+                        HomeWarning(
+                            message = requirementMessage,
+                            onClick = onInstall,
+                        )
                     }
 
                     if (BuildConfig.DEBUG) {
-                        WarningCard(
-                            message = stringResource(R.string.debug_version_notice),
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.TwoTone.Error,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onErrorContainer,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            },
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
+                        HomeWarning(message = stringResource(R.string.debug_version_notice))
                     }
 
                     if (BuildConfig.IS_PR_BUILD || uiState.systemStatus.isPrBuild) {
-                        WarningCard(
-                            message = stringResource(
-                                id = R.string.home_pr_build_warning,
-                            ),
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.TwoTone.Error,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onErrorContainer,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            },
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
+                        HomeWarning(message = stringResource(R.string.home_pr_build_warning))
                     }
 
                     if (uiState.systemStatus.kernelPatchImplementation == KernelPatchImplementation.OFFICIAL) {
-                        WarningCard(
-                            message = stringResource(
-                                R.string.conflict_with_apatch,
-                            ),
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.TwoTone.Error,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onErrorContainer,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            },
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
+                        HomeWarning(message = stringResource(R.string.conflict_with_apatch))
                     }
 
                     if (uiState.systemStatus.ksuVersion != null && !uiState.systemStatus.isRootAvailable) {
-                        WarningCard(
-                            message = stringResource(id = R.string.grant_root_failed),
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.TwoTone.Error,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onErrorContainer,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            },
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
+                        HomeWarning(message = stringResource(R.string.grant_root_failed))
                     }
 
                     StatusCard(
                         uiState = uiState,
-                        onClickInstall = {
-                            if (uiState.systemStatus.isLateLoadMode) return@StatusCard
-                            navigator.push(Route.Install(preselectedKernelUri = null))
-                        },
+                        onClickInstall = onInstall,
                         onClickJailbreak = {
                             loadingDialog.showLoading()
                             context.startService(Intent(context, MagicaService::class.java))
@@ -384,27 +278,21 @@ fun HomePage(
                             }
                         },
                     )
+                    Spacer(modifier = Modifier.height(CardGap))
                 }
-                Spacer(modifier = Modifier.height(12.dp))
+
                 ManagerUpdateCard(uiState.stableManagerUpdate)
                 ManagerUpdateCard(uiState.betaManagerUpdate)
                 if (uiState.isBetaManagerUpdateCheckFailed) {
-                    WarningCard(
+                    HomeWarning(
                         message = stringResource(R.string.beta_update_check_failed),
-                        icon = {
-                            Icon(
-                                imageVector = Icons.TwoTone.Error,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        },
+                        neutral = true,
                     )
-                    Spacer(modifier = Modifier.height(10.dp))
                 }
 
                 if (uiState.isExtendedDataLoaded) {
                     if (!uiState.isSimpleMode && uiState.systemStatus.ksuVersion != null) {
-                        BentoQuickCards(
+                        QuickStats(
                             systemStatus = uiState.systemStatus,
                             systemInfo = uiState.systemInfo,
                             onOpenSuperuser = {
@@ -416,7 +304,6 @@ fun HomePage(
                                 if (idx >= 0) handlePageChange(idx)
                             },
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
                     }
 
                     InfoCard(
@@ -433,13 +320,13 @@ fun HomePage(
                 }
 
                 if (!uiState.isSimpleMode) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    DonateCard(uiState.showHomeCardIcons)
-                    Spacer(modifier = Modifier.height(6.dp))
+                    SectionHeader(text = stringResource(R.string.learn_more))
                     LearnMoreCard(uiState.showHomeCardIcons)
+                    Spacer(modifier = Modifier.height(CardGap))
+                    DonateCard(uiState.showHomeCardIcons)
                 }
 
-                Spacer(Modifier.height(bottomPadding + 16.dp))
+                Spacer(Modifier.height(bottomPadding + 24.dp))
             }
         }
     }
@@ -455,248 +342,782 @@ fun HomePage(
     }
 }
 
-private data class PowerActionOption(
-    val titleRes: Int,
-    val reason: String,
-    val icon: ImageVector,
-    val tint: Color,
-)
+// ---------------------------------------------------------------------------
+// Building blocks
+// ---------------------------------------------------------------------------
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Positive / "everything is fine" colour, tuned to sit quietly next to body text. */
 @Composable
-private fun PowerMenuBottomSheet(
-    onDismiss: () -> Unit,
-    onReboot: (String) -> Unit,
+private fun successColor(): Color {
+    val themeConfig: ThemeConfig = koinInject()
+    return if (isInDarkTheme(themeConfig.forceDarkMode)) Color(0xFF5BC28C) else Color(0xFF1E7A4C)
+}
+
+/** The single card container used on this screen: flat, hairline border, no gradients. */
+@Composable
+private fun HomeCard(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    content: @Composable () -> Unit,
 ) {
-    val context = LocalContext.current
-    val pm = remember(context) {
-        context.getSystemService(Context.POWER_SERVICE) as PowerManager?
-    }
+    val themeConfig: ThemeConfig = koinInject()
+    val cardConfig: CardConfig = koinInject()
 
-    @Suppress("DEPRECATION")
-    val supportsUserspace = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-        pm?.isRebootingUserspaceSupported == true
+    Surface(
+        shape = CardShape,
+        color = if (themeConfig.isEnableBlurExp) {
+            Color.Transparent
+        } else {
+            MaterialTheme.colorScheme.surfaceBright.copy(alpha = cardConfig.cardAlpha)
+        },
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier
+            .clip(CardShape)
+            .renderBackgroundBlur()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        content = content,
+    )
+}
 
-    val primaryAccent = MaterialTheme.colorScheme.primary
-    val secondaryAccent = MaterialTheme.colorScheme.secondary
-    val tertiaryAccent = MaterialTheme.colorScheme.tertiary
-    val errorAccent = MaterialTheme.colorScheme.error
+@Composable
+private fun SectionHeader(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.Medium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 4.dp, top = 22.dp, bottom = 8.dp),
+    )
+}
 
-    val secondaryActions = buildList {
-        add(PowerActionOption(R.string.reboot_soft, "soft_reboot", Icons.TwoTone.Bolt, secondaryAccent))
-        if (supportsUserspace) {
-            add(PowerActionOption(R.string.reboot_userspace, "userspace", Icons.TwoTone.Refresh, primaryAccent))
-        }
-        add(PowerActionOption(R.string.reboot_recovery, "recovery", Icons.TwoTone.Build, primaryAccent))
-        add(PowerActionOption(R.string.reboot_bootloader, "bootloader", Icons.TwoTone.DeveloperBoard, tertiaryAccent))
-        add(PowerActionOption(R.string.reboot_download, "download", Icons.TwoTone.Download, secondaryAccent))
-        add(PowerActionOption(R.string.reboot_edl, "edl", Icons.TwoTone.Memory, errorAccent))
-    }
+@Composable
+private fun StatusDot(color: Color, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .size(8.dp)
+            .clip(CircleShape)
+            .background(color),
+    )
+}
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+@Composable
+private fun OutlineTag(text: String, modifier: Modifier = Modifier) {
+    Surface(
+        shape = RoundedCornerShape(6.dp),
+        color = Color.Transparent,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 18.dp)
-                .padding(bottom = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(primaryAccent.copy(alpha = 0.15f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.TwoTone.PowerSettingsNew,
-                            contentDescription = null,
-                            tint = primaryAccent,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                    Text(
-                        text = stringResource(R.string.reboot),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Black,
-                    )
-                }
-
-                FilledTonalIconButton(
-                    onClick = onDismiss,
-                    shape = CircleShape,
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    ),
-                ) {
-                    Icon(
-                        imageVector = Icons.TwoTone.Close,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
-
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceBright,
-                border = BorderStroke(
-                    1.dp,
-                    Brush.linearGradient(
-                        colors = listOf(
-                            primaryAccent.copy(alpha = 0.6f),
-                            secondaryAccent.copy(alpha = 0.25f),
-                        ),
-                    ),
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .clickable { onReboot("") },
-            ) {
-                Box(
-                    modifier = Modifier
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(
-                                    primaryAccent.copy(alpha = 0.18f),
-                                    Color.Transparent,
-                                ),
-                            ),
-                        )
-                        .padding(16.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(42.dp)
-                                .clip(RoundedCornerShape(13.dp))
-                                .background(primaryAccent.copy(alpha = 0.18f)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = Icons.TwoTone.RestartAlt,
-                                contentDescription = null,
-                                tint = primaryAccent,
-                                modifier = Modifier.size(22.dp),
-                            )
-                        }
-                        Text(
-                            text = stringResource(R.string.reboot),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Surface(
-                            shape = CircleShape,
-                            color = primaryAccent.copy(alpha = 0.15f),
-                            modifier = Modifier.size(30.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.TwoTone.ChevronRight,
-                                    contentDescription = null,
-                                    tint = primaryAccent,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                secondaryActions.chunked(2).forEach { rowItems ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        rowItems.forEach { option ->
-                            PowerActionTile(
-                                option = option,
-                                onClick = { onReboot(option.reason) },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        if (rowItems.size == 1) {
-                            Spacer(modifier = Modifier.weight(1f))
-                        }
-                    }
-                }
-            }
-        }
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+        )
     }
 }
 
 @Composable
-private fun PowerActionTile(
-    option: PowerActionOption,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+private fun HomeWarning(
+    message: String,
+    neutral: Boolean = false,
+    onClick: (() -> Unit)? = null,
 ) {
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceBright,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (option.reason == "edl") {
-                option.tint.copy(alpha = 0.4f)
-            } else {
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
-            },
-        ),
-        modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 13.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(option.tint.copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center,
+    WarningCard(
+        message = message,
+        color = if (neutral) MaterialTheme.colorScheme.surfaceContainerHigh else null,
+        icon = {
+            Icon(
+                imageVector = Icons.Outlined.ErrorOutline,
+                contentDescription = null,
+                tint = if (neutral) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.onErrorContainer
+                },
+                modifier = Modifier.size(18.dp),
+            )
+        },
+        onClick = onClick,
+    )
+    Spacer(modifier = Modifier.height(CardGap))
+}
+
+// ---------------------------------------------------------------------------
+// Top bar
+// ---------------------------------------------------------------------------
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun TopBar(
+    uiState: HomeUiState,
+    onOpenPowerMenu: () -> Unit,
+    scrollBehavior: TopAppBarScrollBehavior? = null,
+) {
+    val themeConfig: ThemeConfig = koinInject()
+    val cardConfig: CardConfig = koinInject()
+    val navigator = LocalNavigator.current
+    val archLabel = remember {
+        val raw = Os.uname().machine
+        if (raw == "aarch64") "arm64" else raw
+    }
+    val barColor = if (themeConfig.isEnableBlur) {
+        Color.Transparent
+    } else {
+        MaterialTheme.colorScheme.surfaceContainer.copy(cardConfig.cardAlpha)
+    }
+
+    LargeFlexibleTopAppBar(
+        modifier = Modifier.blurEffect(),
+        title = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Icon(
-                    imageVector = option.icon,
-                    contentDescription = null,
-                    tint = option.tint,
-                    modifier = Modifier.size(18.dp),
+                Text(
+                    text = stringResource(R.string.app_name),
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = archLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontFamily = FontFamily.Monospace,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Text(
-                text = stringResource(option.titleRes),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+        },
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = barColor,
+            scrolledContainerColor = barColor,
+        ),
+        actions = {
+            if (uiState.isCoreDataLoaded) {
+                if (uiState.systemInfo.susfsVersionSupported) {
+                    IconButton(onClick = { navigator.push(Route.SuSFSConfig) }) {
+                        Icon(
+                            imageVector = Icons.Outlined.Tune,
+                            contentDescription = stringResource(R.string.susfs_config_setting_title),
+                        )
+                    }
+                }
+
+                KsuIsValid(uiState.systemStatus) {
+                    if (uiState.systemStatus.isRootAvailable) {
+                        IconButton(onClick = onOpenPowerMenu) {
+                            Icon(
+                                imageVector = Icons.Outlined.PowerSettingsNew,
+                                contentDescription = stringResource(id = R.string.reboot),
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.width(4.dp))
+            }
+        },
+        windowInsets = TopAppBarDefaults.windowInsets.add(WindowInsets(left = 12.dp)),
+        scrollBehavior = scrollBehavior,
+    )
+}
+
+// ---------------------------------------------------------------------------
+// Status
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun StatusCard(
+    uiState: HomeUiState,
+    onClickInstall: () -> Unit = {},
+    onClickJailbreak: () -> Unit = {},
+) {
+    val systemStatus = uiState.systemStatus
+    val canClick = systemStatus.isRootAvailable || systemStatus.kernelVersion.isGKI()
+
+    when {
+        systemStatus.ksuVersion != null -> {
+            val dotColor = if (systemStatus.isSafeMode) {
+                MaterialTheme.colorScheme.tertiary
+            } else {
+                successColor()
+            }
+            val statusText = if (systemStatus.isSafeMode) {
+                stringResource(id = R.string.safe_mode)
+            } else {
+                stringResource(id = R.string.home_working)
+            }
+            val modeText = if (systemStatus.lkmMode == true) "LKM" else "Built-in"
+            val kernelVersionText = if (systemStatus.isManager && !systemStatus.ksuFullVersion.isNullOrBlank()) {
+                systemStatus.ksuFullVersion.orEmpty()
+            } else {
+                systemStatus.ksuVersion?.toString() ?: "-"
+            }
+
+            HomeCard(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = if (canClick) onClickInstall else null,
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        StatusDot(color = dotColor)
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = statusText,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (systemStatus.isLateLoadMode) {
+                                OutlineTag(text = stringResource(id = R.string.jailbreak_mode))
+                            }
+                            OutlineTag(text = modeText)
+                        }
+                    }
+
+                    Spacer(Modifier.height(16.dp))
+
+                    if (uiState.isSimpleMode) {
+                        Text(
+                            text = stringResource(
+                                R.string.home_short_info,
+                                uiState.systemInfo.superuserCount,
+                                uiState.systemInfo.moduleCount,
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    } else {
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            VersionBlock(
+                                label = stringResource(R.string.home_kernel_version),
+                                value = kernelVersionText,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Spacer(Modifier.width(16.dp))
+                            VersionBlock(
+                                label = stringResource(R.string.home_manager_version),
+                                value = uiState.systemInfo.managerVersion.first,
+                                alignEnd = true,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        systemStatus.kernelVersion.isGKI() -> {
+            ProblemCard(
+                title = stringResource(R.string.home_not_installed),
+                body = stringResource(R.string.home_click_to_install),
+                onClick = if (canClick) onClickInstall else null,
+                actionText = if (systemStatus.isSELinuxPermissive) stringResource(R.string.home_jailbreak) else null,
+                onAction = onClickJailbreak,
+            )
+        }
+
+        else -> {
+            ProblemCard(
+                title = stringResource(R.string.home_unsupported),
+                body = stringResource(R.string.home_unsupported_reason),
             )
         }
     }
 }
+
+@Composable
+private fun VersionBlock(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    alignEnd: Boolean = false,
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyLarge,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun ProblemCard(
+    title: String,
+    body: String,
+    onClick: (() -> Unit)? = null,
+    actionText: String? = null,
+    onAction: () -> Unit = {},
+) {
+    HomeCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick,
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                StatusDot(color = MaterialTheme.colorScheme.error)
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                if (onClick != null && actionText == null) {
+                    Icon(
+                        imageVector = Icons.Outlined.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 18.dp),
+            )
+            if (actionText != null) {
+                Spacer(Modifier.height(14.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    Button(
+                        onClick = onAction,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError,
+                        ),
+                    ) {
+                        Text(actionText)
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Quick stats
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun QuickStats(
+    systemStatus: KernelStatus,
+    systemInfo: HomeSystemInfo,
+    onOpenSuperuser: () -> Unit,
+    onOpenModules: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(CardGap),
+    ) {
+        StatTile(
+            title = stringResource(R.string.superuser),
+            value = systemInfo.superuserCount.toString(),
+            icon = Icons.Outlined.AdminPanelSettings,
+            onClick = if (systemStatus.isFullFeatured) onOpenSuperuser else null,
+            modifier = Modifier.weight(1f),
+        )
+        StatTile(
+            title = stringResource(R.string.module),
+            value = systemInfo.moduleCount.toString(),
+            icon = Icons.Outlined.Extension,
+            onClick = if (systemStatus.isFullFeatured) onOpenModules else null,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun StatTile(
+    title: String,
+    value: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    HomeCard(modifier = modifier, onClick = onClick) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (onClick != null) {
+                    Icon(
+                        imageVector = Icons.Outlined.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = value,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Info sections
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun InfoSection(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    SectionHeader(text = title)
+    HomeCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun RowDivider() {
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+}
+
+@Composable
+private fun InfoRow(
+    title: String,
+    value: String,
+    icon: ImageVector?,
+    statusColor: Color? = null,
+    mono: Boolean = false,
+    onClick: (() -> Unit)? = null,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(14.dp))
+        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.width(16.dp))
+        Row(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (statusColor != null) {
+                StatusDot(color = statusColor)
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyMedium,
+                fontFamily = if (mono) FontFamily.Monospace else FontFamily.Default,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.End,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (onClick != null) {
+            Spacer(Modifier.width(6.dp))
+            Icon(
+                imageVector = Icons.Outlined.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun InfoCard(
+    systemStatus: KernelStatus,
+    systemInfo: HomeSystemInfo,
+    isSimpleMode: Boolean,
+    showHomeCardIcons: Boolean,
+    onOpenSusfs: () -> Unit,
+) {
+    val managersList = systemInfo.managersList
+    val showHeroKernelInfo = systemStatus.ksuVersion != null && !isSimpleMode
+    val isSusfsFlashed = systemInfo.susfsEnabled &&
+        systemInfo.susfsVersion.isNotEmpty() &&
+        systemInfo.susfsVersion != "None" &&
+        systemInfo.susfsVersion != "-"
+    val selinuxColor = if (systemInfo.selinuxStatus.equals("Enforcing", ignoreCase = true)) {
+        successColor()
+    } else {
+        MaterialTheme.colorScheme.error
+    }
+
+    InfoSection(title = stringResource(R.string.home_version_info)) {
+        InfoRow(
+            title = stringResource(R.string.home_device_model),
+            value = systemInfo.deviceModel,
+            icon = Icons.Outlined.Smartphone.takeIf { showHomeCardIcons },
+        )
+        RowDivider()
+        InfoRow(
+            title = stringResource(R.string.home_kernel),
+            value = systemInfo.kernelRelease,
+            icon = Icons.Outlined.DeveloperBoard.takeIf { showHomeCardIcons },
+            mono = true,
+        )
+        if (!isSimpleMode) {
+            RowDivider()
+            InfoRow(
+                title = stringResource(R.string.home_android_version),
+                value = systemInfo.androidVersion,
+                icon = Icons.Outlined.Android.takeIf { showHomeCardIcons },
+            )
+        }
+        if (!showHeroKernelInfo) {
+            if (systemStatus.isManager) {
+                RowDivider()
+                InfoRow(
+                    title = stringResource(R.string.home_kernel_version),
+                    value = systemStatus.ksuFullVersion.orEmpty(),
+                    icon = Icons.Outlined.Memory.takeIf { showHomeCardIcons },
+                    mono = true,
+                )
+            }
+            RowDivider()
+            InfoRow(
+                title = stringResource(R.string.home_manager_version),
+                value = "${systemInfo.managerVersion.first} (${systemInfo.managerVersion.second}/${systemInfo.managerVersion.third})",
+                icon = Icons.Outlined.Tag.takeIf { showHomeCardIcons },
+                mono = true,
+            )
+        }
+        if (!isSimpleMode && isSusfsFlashed) {
+            RowDivider()
+            InfoRow(
+                title = stringResource(R.string.home_susfs_version),
+                value = systemInfo.susfsVersion,
+                icon = Icons.Outlined.Settings.takeIf { showHomeCardIcons },
+                mono = true,
+                onClick = if (systemInfo.susfsVersionSupported) onOpenSusfs else null,
+            )
+        }
+    }
+
+    InfoSection(title = stringResource(R.string.home_status_info)) {
+        InfoRow(
+            title = stringResource(R.string.home_selinux_status),
+            value = systemInfo.selinuxStatus,
+            icon = Icons.Outlined.Security.takeIf { showHomeCardIcons },
+            statusColor = selinuxColor,
+        )
+
+        val seccompDisplay = when (systemInfo.seccompStatus) {
+            -1 -> stringResource(R.string.seccomp_status_not_supported)
+            0 -> stringResource(R.string.seccomp_status_disabled)
+            1 -> stringResource(R.string.seccomp_status_strict)
+            2 -> stringResource(R.string.seccomp_status_filter)
+            else -> stringResource(R.string.seccomp_status_unknown)
+        }
+        RowDivider()
+        InfoRow(
+            title = stringResource(R.string.home_seccomp_status),
+            value = seccompDisplay,
+            icon = Icons.Outlined.FilterList.takeIf { showHomeCardIcons },
+        )
+
+        if (!isSimpleMode && managersList != null) {
+            val signatureMap = managersList.managers.groupBy { it.signatureIndex }
+            val managersText = buildString {
+                signatureMap.toSortedMap().forEach { (signatureIndex, managers) ->
+                    append(managers.joinToString(", ") { "UID: ${it.uid}" })
+                    append(" ")
+                    append(
+                        when (signatureIndex) {
+                            0 -> "(${stringResource(R.string.app_name)})"
+                            255 -> "(${stringResource(R.string.dynamic_managerature)})"
+                            else -> if (signatureIndex >= 1) {
+                                "(${stringResource(R.string.signature_index, signatureIndex)})"
+                            } else {
+                                "(${stringResource(R.string.unknown_signature)})"
+                            }
+                        },
+                    )
+                    append(" | ")
+                }
+            }.trimEnd(' ', '|')
+
+            RowDivider()
+            InfoRow(
+                title = stringResource(R.string.multi_manager_list),
+                value = managersText.ifEmpty { stringResource(R.string.no_active_manager) },
+                icon = Icons.Outlined.Group.takeIf { showHomeCardIcons },
+            )
+        }
+
+        if (!isSimpleMode && systemStatus.isFullFeatured) {
+            RowDivider()
+            InfoRow(
+                title = stringResource(R.string.home_hook_type),
+                value = systemStatus.hookType,
+                icon = Icons.Outlined.Tune.takeIf { showHomeCardIcons },
+            )
+        }
+
+        if (!isSimpleMode && systemInfo.zygiskImplement.isNotEmpty() && systemInfo.zygiskImplement != "None") {
+            RowDivider()
+            InfoRow(
+                title = stringResource(R.string.home_zygisk_implement),
+                value = systemInfo.zygiskImplement,
+                icon = Icons.Outlined.Extension.takeIf { showHomeCardIcons },
+            )
+        }
+
+        if (!isSimpleMode && systemInfo.metaModuleImplement.isNotEmpty() && systemInfo.metaModuleImplement != "None") {
+            RowDivider()
+            InfoRow(
+                title = stringResource(R.string.home_meta_module_implement),
+                value = systemInfo.metaModuleImplement,
+                icon = Icons.Outlined.Extension.takeIf { showHomeCardIcons },
+            )
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Links
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun LinkCard(
+    title: String,
+    subtitle: String,
+    icon: ImageVector?,
+    onClick: () -> Unit,
+) {
+    HomeCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(16.dp))
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Icon(
+                imageVector = Icons.Outlined.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+@Composable
+fun LearnMoreCard(showIcon: Boolean) {
+    val uriHandler = LocalUriHandler.current
+    val url = stringResource(R.string.home_learn_kernelsu_url)
+    LinkCard(
+        title = stringResource(R.string.home_learn_kernelsu),
+        subtitle = stringResource(R.string.home_click_to_learn_kernelsu),
+        icon = Icons.AutoMirrored.Outlined.MenuBook.takeIf { showIcon },
+        onClick = { uriHandler.openUri(url) },
+    )
+}
+
+@Composable
+fun DonateCard(showIcon: Boolean) {
+    val uriHandler = LocalUriHandler.current
+    LinkCard(
+        title = stringResource(R.string.home_support_title),
+        subtitle = stringResource(R.string.home_support_content),
+        icon = Icons.Outlined.VolunteerActivism.takeIf { showIcon },
+        onClick = { uriHandler.openUri("https://patreon.com/weishu") },
+    )
+}
+
+// ---------------------------------------------------------------------------
+// Manager updates
+// ---------------------------------------------------------------------------
 
 @Composable
 private fun ManagerUpdateCard(update: ManagerUpdateInfo?) {
@@ -761,11 +1182,12 @@ private fun ManagerUpdateCardContent(updateInfo: ManagerUpdateInfo) {
 
     WarningCard(
         message = message,
-        color = MaterialTheme.colorScheme.outlineVariant,
+        color = MaterialTheme.colorScheme.secondaryContainer,
         icon = {
             Icon(
-                imageVector = Icons.TwoTone.Info,
+                imageVector = Icons.Outlined.Info,
                 contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
                 modifier = Modifier.size(18.dp),
             )
         },
@@ -779,7 +1201,117 @@ private fun ManagerUpdateCardContent(updateInfo: ManagerUpdateInfo) {
         },
     )
 
-    Spacer(modifier = Modifier.height(10.dp))
+    Spacer(modifier = Modifier.height(CardGap))
+}
+
+// ---------------------------------------------------------------------------
+// Power menu
+// ---------------------------------------------------------------------------
+
+private data class PowerActionOption(
+    val titleRes: Int,
+    val reason: String,
+    val icon: ImageVector,
+    val isDestructive: Boolean = false,
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PowerMenuBottomSheet(
+    onDismiss: () -> Unit,
+    onReboot: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    val pm = remember(context) {
+        context.getSystemService(Context.POWER_SERVICE) as PowerManager?
+    }
+
+    @Suppress("DEPRECATION")
+    val supportsUserspace = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+        pm?.isRebootingUserspaceSupported == true
+
+    val advancedActions = buildList {
+        add(PowerActionOption(R.string.reboot_soft, "soft_reboot", Icons.Outlined.Bolt))
+        if (supportsUserspace) {
+            add(PowerActionOption(R.string.reboot_userspace, "userspace", Icons.Outlined.Refresh))
+        }
+        add(PowerActionOption(R.string.reboot_recovery, "recovery", Icons.Outlined.Build))
+        add(PowerActionOption(R.string.reboot_bootloader, "bootloader", Icons.Outlined.DeveloperBoard))
+        add(PowerActionOption(R.string.reboot_download, "download", Icons.Outlined.Download))
+        add(PowerActionOption(R.string.reboot_edl, "edl", Icons.Outlined.Memory, isDestructive = true))
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(bottom = 12.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.reboot),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
+            )
+
+            PowerActionRow(
+                option = PowerActionOption(R.string.reboot, "", Icons.Outlined.RestartAlt),
+                onClick = { onReboot("") },
+            )
+
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+            )
+
+            advancedActions.forEach { option ->
+                PowerActionRow(
+                    option = option,
+                    onClick = { onReboot(option.reason) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PowerActionRow(
+    option: PowerActionOption,
+    onClick: () -> Unit,
+) {
+    val contentColor = if (option.isDestructive) {
+        MaterialTheme.colorScheme.error
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 24.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = option.icon,
+            contentDescription = null,
+            tint = if (option.isDestructive) contentColor else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(22.dp),
+        )
+        Spacer(Modifier.width(20.dp))
+        Text(
+            text = stringResource(option.titleRes),
+            style = MaterialTheme.typography.bodyLarge,
+            color = contentColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -794,980 +1326,5 @@ fun RebootDropdownItems(
             text = { Text(stringResource(id)) },
             onClick = { onReboot(reason) },
         )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun TopBar(
-    uiState: HomeUiState,
-    onOpenPowerMenu: () -> Unit,
-    scrollBehavior: TopAppBarScrollBehavior? = null,
-) {
-    val themeConfig: ThemeConfig = koinInject()
-    val cardConfig: CardConfig = koinInject()
-    val navigator = LocalNavigator.current
-    val archLabel = remember {
-        val raw = Os.uname().machine
-        if (raw == "aarch64") "arm64" else raw
-    }
-
-    LargeFlexibleTopAppBar(
-        modifier = Modifier.blurEffect(),
-        title = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.app_name),
-                    fontWeight = FontWeight.Black,
-                )
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                    border = BorderStroke(
-                        1.dp,
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
-                    ),
-                ) {
-                    Text(
-                        text = archLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                    )
-                }
-            }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor =
-                if (themeConfig.isEnableBlur) {
-                    Color.Transparent
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainer.copy(cardConfig.cardAlpha)
-                },
-            scrolledContainerColor =
-                if (themeConfig.isEnableBlur) {
-                    Color.Transparent
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainer.copy(cardConfig.cardAlpha)
-                },
-        ),
-        actions = {
-            if (uiState.isCoreDataLoaded) {
-                if (uiState.systemInfo.susfsVersionSupported) {
-                    FilledTonalIconButton(
-                        onClick = { navigator.push(Route.SuSFSConfig) },
-                        shape = RoundedCornerShape(14.dp),
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(
-                                alpha = cardConfig.cardAlpha.coerceAtLeast(0.75f),
-                            ),
-                        ),
-                    ) {
-                        Icon(
-                            imageVector = Icons.TwoTone.Tune,
-                            contentDescription = stringResource(R.string.susfs_config_setting_title),
-                        )
-                    }
-                    Spacer(Modifier.width(4.dp))
-                }
-
-                KsuIsValid(uiState.systemStatus) {
-                    if (uiState.systemStatus.isRootAvailable) {
-                        FilledTonalIconButton(
-                            onClick = onOpenPowerMenu,
-                            shape = RoundedCornerShape(14.dp),
-                            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(
-                                    alpha = cardConfig.cardAlpha.coerceAtLeast(0.75f),
-                                ),
-                            ),
-                        ) {
-                            Icon(
-                                imageVector = Icons.TwoTone.PowerSettingsNew,
-                                contentDescription = stringResource(id = R.string.reboot),
-                            )
-                        }
-                    }
-                }
-                Spacer(Modifier.width(6.dp))
-            }
-        },
-        windowInsets = TopAppBarDefaults.windowInsets.add(WindowInsets(left = 12.dp)),
-        scrollBehavior = scrollBehavior,
-    )
-}
-
-@Composable
-private fun StatusCard(
-    uiState: HomeUiState,
-    onClickInstall: () -> Unit = {},
-    onClickJailbreak: () -> Unit = {},
-) {
-    val systemStatus = uiState.systemStatus
-    val themeConfig: ThemeConfig = koinInject()
-    val cardConfig: CardConfig = koinInject()
-    val isDark = isInDarkTheme(themeConfig.forceDarkMode)
-    val canClick = systemStatus.isRootAvailable || systemStatus.kernelVersion.isGKI()
-
-    when {
-        systemStatus.ksuVersion != null -> {
-            val workingModeText = when {
-                systemStatus.isSafeMode -> stringResource(id = R.string.safe_mode)
-                else -> stringResource(id = R.string.home_working)
-            }
-
-            val workingModeSurfaceText = when {
-                systemStatus.lkmMode == true -> "LKM"
-                else -> "Built-in"
-            }
-
-            val workingGreen = if (isDark) Color(0xFF22C55E) else Color(0xFF16A34A)
-            val accent = if (systemStatus.isSafeMode) {
-                MaterialTheme.colorScheme.tertiary
-            } else {
-                workingGreen
-            }
-
-            val pulseTransition = rememberInfiniteTransition(label = "hero_pulse")
-            val pulseScale by pulseTransition.animateFloat(
-                initialValue = 0.85f,
-                targetValue = 1.75f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(1400, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse,
-                ),
-                label = "pulse_scale",
-            )
-
-            Surface(
-                shape = RoundedCornerShape(26.dp),
-                color = if (themeConfig.isEnableBlurExp) {
-                    Color.Transparent
-                } else {
-                    MaterialTheme.colorScheme.surface.copy(alpha = cardConfig.cardAlpha)
-                },
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = accent.copy(alpha = 0.55f),
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(26.dp))
-                    .renderBackgroundBlur()
-                    .clickable(enabled = canClick) { onClickInstall() },
-            ) {
-                Box(
-                    modifier = Modifier
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(
-                                    accent.copy(alpha = 0.24f),
-                                    accent.copy(alpha = 0.08f),
-                                    Color.Transparent,
-                                ),
-                            ),
-                        )
-                        .padding(18.dp),
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(11.dp),
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(16.dp)
-                                            .scale(pulseScale)
-                                            .clip(CircleShape)
-                                            .background(accent.copy(alpha = 0.36f)),
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .size(10.dp)
-                                            .clip(CircleShape)
-                                            .background(accent),
-                                    )
-                                }
-                                Text(
-                                    text = workingModeText,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Black,
-                                    color = accent,
-                                )
-                            }
-
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = accent.copy(alpha = 0.16f),
-                                border = BorderStroke(1.dp, accent.copy(alpha = 0.42f)),
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.TwoTone.TaskAlt,
-                                        contentDescription = null,
-                                        tint = accent,
-                                        modifier = Modifier.size(15.dp),
-                                    )
-                                    Text(
-                                        text = workingModeSurfaceText,
-                                        color = accent,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.ExtraBold,
-                                    )
-                                }
-                            }
-                        }
-
-                        if (systemStatus.isLateLoadMode) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                HeroPillBadge(
-                                    text = stringResource(id = R.string.jailbreak_mode),
-                                    color = accent,
-                                )
-                            }
-                        }
-
-                        Surface(
-                            shape = RoundedCornerShape(15.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow.copy(
-                                alpha = cardConfig.cardAlpha.coerceAtLeast(0.75f),
-                            ),
-                            border = BorderStroke(
-                                1.dp,
-                                accent.copy(alpha = 0.28f),
-                            ),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 11.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                if (uiState.isSimpleMode) {
-                                    Text(
-                                        text = stringResource(
-                                            R.string.home_short_info,
-                                            uiState.systemInfo.superuserCount,
-                                            uiState.systemInfo.moduleCount,
-                                        ),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = FontWeight.Medium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.weight(1f),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                } else {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = stringResource(R.string.home_kernel_version),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                        Text(
-                                            text = if (systemStatus.isManager && !systemStatus.ksuFullVersion.isNullOrBlank()) {
-                                                systemStatus.ksuFullVersion.orEmpty()
-                                            } else {
-                                                systemStatus.ksuVersion?.toString() ?: "-"
-                                            },
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontFamily = FontFamily.Monospace,
-                                            fontWeight = FontWeight.Bold,
-                                            color = accent,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                    Spacer(Modifier.width(10.dp))
-                                    Column(horizontalAlignment = Alignment.End) {
-                                        Text(
-                                            text = stringResource(R.string.home_manager_version),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                        Text(
-                                            text = uiState.systemInfo.managerVersion.first,
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontFamily = FontFamily.Monospace,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        systemStatus.kernelVersion.isGKI() -> {
-            val errorAccent = MaterialTheme.colorScheme.error
-            Surface(
-                shape = RoundedCornerShape(26.dp),
-                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = cardConfig.cardAlpha),
-                border = BorderStroke(1.dp, errorAccent.copy(alpha = 0.45f)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(26.dp))
-                    .clickable(enabled = canClick) { onClickInstall() },
-            ) {
-                Row(
-                    modifier = Modifier.padding(18.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = errorAccent.copy(alpha = 0.16f),
-                        modifier = Modifier.size(40.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.TwoTone.Warning,
-                                contentDescription = null,
-                                tint = errorAccent,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                    }
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.home_not_installed),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                        )
-                        Text(
-                            text = stringResource(R.string.home_click_to_install),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.85f),
-                        )
-                    }
-
-                    if (systemStatus.isSELinuxPermissive) {
-                        Button(
-                            onClick = onClickJailbreak,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.error,
-                                contentColor = MaterialTheme.colorScheme.onError,
-                            ),
-                        ) {
-                            Text(stringResource(R.string.home_jailbreak))
-                        }
-                    }
-                }
-            }
-        }
-
-        else -> {
-            val errorAccent = MaterialTheme.colorScheme.error
-            Surface(
-                shape = RoundedCornerShape(26.dp),
-                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = cardConfig.cardAlpha),
-                border = BorderStroke(1.dp, errorAccent.copy(alpha = 0.45f)),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier.padding(18.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = errorAccent.copy(alpha = 0.16f),
-                        modifier = Modifier.size(40.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.TwoTone.Block,
-                                contentDescription = null,
-                                tint = errorAccent,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.home_unsupported),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                        )
-                        Text(
-                            text = stringResource(R.string.home_unsupported_reason),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.85f),
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun HeroPillBadge(
-    text: String,
-    color: Color,
-) {
-    Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = color.copy(alpha = 0.15f),
-    ) {
-        Text(
-            text = text,
-            color = color,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun BentoQuickCards(
-    systemStatus: KernelStatus,
-    systemInfo: HomeSystemInfo,
-    onOpenSuperuser: () -> Unit,
-    onOpenModules: () -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        BentoMetricCard(
-            title = stringResource(R.string.superuser),
-            value = systemInfo.superuserCount.toString(),
-            icon = Icons.TwoTone.AdminPanelSettings,
-            accentColor = MaterialTheme.colorScheme.primary,
-            onClick = if (systemStatus.isFullFeatured) onOpenSuperuser else null,
-            modifier = Modifier.weight(1f),
-        )
-
-        BentoMetricCard(
-            title = stringResource(R.string.module),
-            value = systemInfo.moduleCount.toString(),
-            icon = Icons.TwoTone.Extension,
-            accentColor = MaterialTheme.colorScheme.secondary,
-            onClick = if (systemStatus.isFullFeatured) onOpenModules else null,
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
-
-@Composable
-private fun BentoMetricCard(
-    title: String,
-    value: String,
-    icon: ImageVector,
-    accentColor: Color,
-    onClick: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
-) {
-    val themeConfig: ThemeConfig = koinInject()
-    val cardConfig: CardConfig = koinInject()
-
-    Surface(
-        shape = RoundedCornerShape(22.dp),
-        color = if (themeConfig.isEnableBlurExp) {
-            Color.Transparent
-        } else {
-            MaterialTheme.colorScheme.surfaceBright.copy(alpha = cardConfig.cardAlpha)
-        },
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
-        modifier = modifier
-            .clip(RoundedCornerShape(22.dp))
-            .renderBackgroundBlur()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
-    ) {
-        Box(
-            modifier = Modifier
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(
-                            accentColor.copy(alpha = 0.11f),
-                            Color.Transparent,
-                        ),
-                    ),
-                )
-                .padding(14.dp),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(11.dp),
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(13.dp),
-                    color = accentColor.copy(alpha = 0.16f),
-                    border = BorderStroke(1.dp, accentColor.copy(alpha = 0.28f)),
-                    modifier = Modifier.size(40.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint = accentColor,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(1.dp),
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = value,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Black,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (onClick != null) {
-                    Icon(
-                        imageVector = Icons.TwoTone.ChevronRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun BentoSectionPanel(
-    title: String,
-    onClick: (() -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val themeConfig: ThemeConfig = koinInject()
-    val cardConfig: CardConfig = koinInject()
-
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
-    )
-
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = if (themeConfig.isEnableBlurExp) {
-            Color.Transparent
-        } else {
-            MaterialTheme.colorScheme.surfaceBright.copy(alpha = cardConfig.cardAlpha)
-        },
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .renderBackgroundBlur()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            content = content,
-        )
-    }
-}
-
-@Composable
-private fun BentoInfoRow(
-    title: String,
-    value: String,
-    icon: ImageVector?,
-    iconTint: Color = MaterialTheme.colorScheme.primary,
-    badgeColor: Color? = null,
-    mono: Boolean = false,
-    onClick: (() -> Unit)? = null,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(vertical = 2.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.weight(1f, fill = false),
-        ) {
-            if (icon != null) {
-                Box(
-                    modifier = Modifier
-                        .size(30.dp)
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(iconTint.copy(alpha = 0.13f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = iconTint,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
-            }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Spacer(Modifier.width(12.dp))
-        if (badgeColor != null) {
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = badgeColor.copy(alpha = 0.15f),
-                border = BorderStroke(1.dp, badgeColor.copy(alpha = 0.30f)),
-            ) {
-                Text(
-                    text = value,
-                    color = badgeColor,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontFamily = if (mono) FontFamily.Monospace else FontFamily.Default,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
-                )
-            }
-        } else {
-            Text(
-                text = value,
-                style = MaterialTheme.typography.bodyMedium,
-                fontFamily = if (mono) FontFamily.Monospace else FontFamily.Default,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-@Composable
-fun LearnMoreCard(showIcon: Boolean) {
-    val uriHandler = LocalUriHandler.current
-    val url = stringResource(R.string.home_learn_kernelsu_url)
-    BentoSectionPanel(
-        title = stringResource(R.string.learn_more),
-        onClick = { uriHandler.openUri(url) },
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (showIcon) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(11.dp))
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.TwoTone.MenuBook,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.home_learn_kernelsu),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    text = stringResource(R.string.home_click_to_learn_kernelsu),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier = Modifier.size(30.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.TwoTone.ChevronRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun DonateCard(showIcon: Boolean) {
-    val uriHandler = LocalUriHandler.current
-    BentoSectionPanel(
-        title = stringResource(R.string.home_support_title),
-        onClick = { uriHandler.openUri("https://patreon.com/weishu") },
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (showIcon) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(11.dp))
-                        .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.14f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.TwoTone.VolunteerActivism,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.home_support_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    text = stringResource(R.string.home_support_content),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier = Modifier.size(30.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.TwoTone.ChevronRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun InfoCard(
-    systemStatus: KernelStatus,
-    systemInfo: HomeSystemInfo,
-    isSimpleMode: Boolean,
-    showHomeCardIcons: Boolean,
-    onOpenSusfs: () -> Unit,
-) {
-    val themeConfig: ThemeConfig = koinInject()
-    val isDark = isInDarkTheme(themeConfig.forceDarkMode)
-    val workingGreen = if (isDark) Color(0xFF22C55E) else Color(0xFF16A34A)
-    val managersList = systemInfo.managersList
-    val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-    val showHeroKernelInfo = systemStatus.ksuVersion != null && !isSimpleMode
-    val isSusfsFlashed = systemInfo.susfsEnabled &&
-        systemInfo.susfsVersion.isNotEmpty() &&
-        systemInfo.susfsVersion != "None" &&
-        systemInfo.susfsVersion != "-"
-
-    BentoSectionPanel(title = stringResource(R.string.home_version_info)) {
-        BentoInfoRow(
-            title = stringResource(R.string.home_device_model),
-            value = systemInfo.deviceModel,
-            icon = Icons.TwoTone.Smartphone.takeIf { showHomeCardIcons },
-        )
-        HorizontalDivider(color = dividerColor)
-        BentoInfoRow(
-            title = stringResource(R.string.home_kernel),
-            value = systemInfo.kernelRelease,
-            icon = Icons.TwoTone.DeveloperBoard.takeIf { showHomeCardIcons },
-            mono = true,
-        )
-        if (!isSimpleMode) {
-            HorizontalDivider(color = dividerColor)
-            BentoInfoRow(
-                title = stringResource(R.string.home_android_version),
-                value = systemInfo.androidVersion,
-                icon = Icons.TwoTone.Android.takeIf { showHomeCardIcons },
-            )
-        }
-        if (!showHeroKernelInfo) {
-            if (systemStatus.isManager) {
-                HorizontalDivider(color = dividerColor)
-                BentoInfoRow(
-                    title = stringResource(R.string.home_kernel_version),
-                    value = systemStatus.ksuFullVersion.orEmpty(),
-                    icon = Icons.TwoTone.Memory.takeIf { showHomeCardIcons },
-                    mono = true,
-                )
-            }
-            HorizontalDivider(color = dividerColor)
-            BentoInfoRow(
-                title = stringResource(R.string.home_manager_version),
-                value = "${systemInfo.managerVersion.first} (${systemInfo.managerVersion.second}/${systemInfo.managerVersion.third})",
-                icon = Icons.TwoTone.Tag.takeIf { showHomeCardIcons },
-                mono = true,
-            )
-        }
-        if (!isSimpleMode && isSusfsFlashed) {
-            HorizontalDivider(color = dividerColor)
-            BentoInfoRow(
-                title = stringResource(R.string.home_susfs_version),
-                value = systemInfo.susfsVersion,
-                icon = Icons.TwoTone.Settings.takeIf { showHomeCardIcons },
-                iconTint = MaterialTheme.colorScheme.secondary,
-                badgeColor = MaterialTheme.colorScheme.primary,
-                mono = true,
-                onClick = if (systemInfo.susfsVersionSupported) onOpenSusfs else null,
-            )
-        }
-    }
-
-    Spacer(Modifier.height(6.dp))
-
-    BentoSectionPanel(title = stringResource(R.string.home_status_info)) {
-        val isEnforcing = systemInfo.selinuxStatus.equals("Enforcing", ignoreCase = true)
-        val selinuxBadgeColor = if (isEnforcing) workingGreen else MaterialTheme.colorScheme.error
-        BentoInfoRow(
-            title = stringResource(R.string.home_selinux_status),
-            value = systemInfo.selinuxStatus,
-            icon = Icons.TwoTone.Security.takeIf { showHomeCardIcons },
-            iconTint = selinuxBadgeColor,
-            badgeColor = selinuxBadgeColor,
-        )
-
-        val seccompDisplay = when (systemInfo.seccompStatus) {
-            -1 -> stringResource(R.string.seccomp_status_not_supported)
-            0 -> stringResource(R.string.seccomp_status_disabled)
-            1 -> stringResource(R.string.seccomp_status_strict)
-            2 -> stringResource(R.string.seccomp_status_filter)
-            else -> stringResource(R.string.seccomp_status_unknown)
-        }
-        HorizontalDivider(color = dividerColor)
-        BentoInfoRow(
-            title = stringResource(R.string.home_seccomp_status),
-            value = seccompDisplay,
-            icon = Icons.TwoTone.FilterList.takeIf { showHomeCardIcons },
-        )
-
-        if (!isSimpleMode && managersList != null) {
-            val signatureMap = managersList.managers.groupBy { it.signatureIndex }
-            val managersText = buildString {
-                signatureMap.toSortedMap().forEach { (signatureIndex, managers) ->
-                    append(managers.joinToString(", ") { "UID: ${it.uid}" })
-                    append(" ")
-                    append(
-                        when (signatureIndex) {
-                            0 -> "(${stringResource(R.string.app_name)})"
-                            255 -> "(${stringResource(R.string.dynamic_managerature)})"
-                            else -> if (signatureIndex >= 1) {
-                                "(${stringResource(R.string.signature_index, signatureIndex)})"
-                            } else {
-                                "(${stringResource(R.string.unknown_signature)})"
-                            }
-                        },
-                    )
-                    append(" | ")
-                }
-            }.trimEnd(' ', '|')
-
-            HorizontalDivider(color = dividerColor)
-            BentoInfoRow(
-                title = stringResource(R.string.multi_manager_list),
-                value = managersText.ifEmpty { stringResource(R.string.no_active_manager) },
-                icon = Icons.TwoTone.Group.takeIf { showHomeCardIcons },
-            )
-        }
-
-        if (!isSimpleMode && systemStatus.isFullFeatured) {
-            HorizontalDivider(color = dividerColor)
-            BentoInfoRow(
-                title = stringResource(R.string.home_hook_type),
-                value = systemStatus.hookType,
-                icon = Icons.TwoTone.Tune.takeIf { showHomeCardIcons },
-                iconTint = MaterialTheme.colorScheme.secondary,
-                badgeColor = MaterialTheme.colorScheme.primary,
-            )
-        }
-
-        if (!isSimpleMode && systemInfo.zygiskImplement.isNotEmpty() && systemInfo.zygiskImplement != "None") {
-            HorizontalDivider(color = dividerColor)
-            BentoInfoRow(
-                title = stringResource(R.string.home_zygisk_implement),
-                value = systemInfo.zygiskImplement,
-                icon = Icons.TwoTone.Extension.takeIf { showHomeCardIcons },
-            )
-        }
-
-        if (!isSimpleMode && systemInfo.metaModuleImplement.isNotEmpty() && systemInfo.metaModuleImplement != "None") {
-            HorizontalDivider(color = dividerColor)
-            BentoInfoRow(
-                title = stringResource(R.string.home_meta_module_implement),
-                value = systemInfo.metaModuleImplement,
-                icon = Icons.TwoTone.Extension.takeIf { showHomeCardIcons },
-                iconTint = MaterialTheme.colorScheme.secondary,
-            )
-        }
     }
 }

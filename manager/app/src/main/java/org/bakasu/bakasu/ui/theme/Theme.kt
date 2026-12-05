@@ -2063,55 +2063,61 @@ private fun createColorScheme(
 
     val accent = baseScheme.primary
 
+    // Neutral, near-achromatic surfaces. The accent only shows up as a very faint
+    // undertone so that the seed colour drives buttons and switches, not every
+    // background in the app.
     return if (darkTheme) {
         if (themeConfig.isAmoledMode) {
             baseScheme.copy(
                 background = Color.Black,
-                onBackground = Color(0xFFF8FAFC),
-                surface = lerp(Color(0xFF07080D), accent, 0.06f),
-                onSurface = Color(0xFFF8FAFC),
-                surfaceVariant = lerp(Color(0xFF0E111A), accent, 0.10f),
-                onSurfaceVariant = lerp(Color(0xFF94A3B8), accent, 0.14f),
+                onBackground = Color(0xFFEDEDEF),
+                surface = Color(0xFF0A0A0B),
+                onSurface = Color(0xFFEDEDEF),
+                surfaceVariant = lerp(Color(0xFF18181B), accent, 0.03f),
+                onSurfaceVariant = Color(0xFF9F9FA8),
                 surfaceContainerLowest = Color.Black,
-                surfaceContainerLow = lerp(Color(0xFF05060A), accent, 0.04f),
+                surfaceContainerLow = Color(0xFF0E0E10),
                 surfaceContainer = Color.Black,
-                surfaceContainerHigh = lerp(Color(0xFF101420), accent, 0.12f),
-                surfaceContainerHighest = lerp(Color(0xFF161B2B), accent, 0.15f),
-                surfaceBright = lerp(Color(0xFF10131D), accent, 0.08f),
-                outlineVariant = lerp(Color(0xFF1E2436), accent, 0.25f),
+                surfaceContainerHigh = lerp(Color(0xFF1A1A1D), accent, 0.03f),
+                surfaceContainerHighest = lerp(Color(0xFF232326), accent, 0.03f),
+                surfaceBright = Color(0xFF111113),
+                outline = Color(0xFF3F3F46),
+                outlineVariant = Color(0xFF222225),
             )
         } else {
             baseScheme.copy(
-                background = lerp(Color(0xFF06070B), accent, 0.05f),
-                onBackground = Color(0xFFF8FAFC),
-                surface = lerp(Color(0xFF0C0E16), accent, 0.08f),
-                onSurface = Color(0xFFF8FAFC),
-                surfaceVariant = lerp(Color(0xFF141824), accent, 0.11f),
-                onSurfaceVariant = lerp(Color(0xFF94A3B8), accent, 0.14f),
-                surfaceContainerLowest = lerp(Color(0xFF05060A), accent, 0.04f),
-                surfaceContainerLow = lerp(Color(0xFF0A0C13), accent, 0.06f),
-                surfaceContainer = lerp(Color(0xFF080A10), accent, 0.07f),
-                surfaceContainerHigh = lerp(Color(0xFF151926), accent, 0.12f),
-                surfaceContainerHighest = lerp(Color(0xFF1D2335), accent, 0.15f),
-                surfaceBright = lerp(Color(0xFF111521), accent, 0.10f),
-                outlineVariant = lerp(Color(0xFF252C40), accent, 0.24f),
+                background = lerp(Color(0xFF0F0F11), accent, 0.015f),
+                onBackground = Color(0xFFEDEDEF),
+                surface = lerp(Color(0xFF131315), accent, 0.015f),
+                onSurface = Color(0xFFEDEDEF),
+                surfaceVariant = lerp(Color(0xFF1E1E21), accent, 0.03f),
+                onSurfaceVariant = Color(0xFFA1A1AA),
+                surfaceContainerLowest = Color(0xFF0B0B0C),
+                surfaceContainerLow = lerp(Color(0xFF161618), accent, 0.015f),
+                surfaceContainer = lerp(Color(0xFF0F0F11), accent, 0.015f),
+                surfaceContainerHigh = lerp(Color(0xFF212124), accent, 0.025f),
+                surfaceContainerHighest = lerp(Color(0xFF2A2A2E), accent, 0.03f),
+                surfaceBright = lerp(Color(0xFF18181B), accent, 0.02f),
+                outline = Color(0xFF52525B),
+                outlineVariant = Color(0xFF2A2A2E),
             )
         }
     } else {
         baseScheme.copy(
-            background = lerp(Color(0xFFF3F5FA), accent, 0.05f),
-            onBackground = Color(0xFF0F172A),
-            surface = lerp(Color(0xFFFFFFFF), accent, 0.025f),
-            onSurface = Color(0xFF0F172A),
-            surfaceVariant = lerp(Color(0xFFE5EAF3), accent, 0.08f),
-            onSurfaceVariant = lerp(Color(0xFF5A6578), accent, 0.10f),
+            background = lerp(Color(0xFFF6F6F7), accent, 0.012f),
+            onBackground = Color(0xFF18181B),
+            surface = Color(0xFFFFFFFF),
+            onSurface = Color(0xFF18181B),
+            surfaceVariant = lerp(Color(0xFFEDEDEF), accent, 0.02f),
+            onSurfaceVariant = Color(0xFF5F5F68),
             surfaceContainerLowest = Color(0xFFFFFFFF),
-            surfaceContainerLow = lerp(Color(0xFFF8FAFC), accent, 0.03f),
-            surfaceContainer = lerp(Color(0xFFF0F4F9), accent, 0.06f),
-            surfaceContainerHigh = lerp(Color(0xFFE3E9F3), accent, 0.09f),
-            surfaceContainerHighest = lerp(Color(0xFFD4DCEB), accent, 0.12f),
+            surfaceContainerLow = Color(0xFFFAFAFA),
+            surfaceContainer = lerp(Color(0xFFF6F6F7), accent, 0.012f),
+            surfaceContainerHigh = lerp(Color(0xFFEDEDEF), accent, 0.02f),
+            surfaceContainerHighest = lerp(Color(0xFFE4E4E7), accent, 0.025f),
             surfaceBright = Color(0xFFFFFFFF),
-            outlineVariant = lerp(Color(0xFFCBD5E1), accent, 0.18f),
+            outline = Color(0xFFA1A1AA),
+            outlineVariant = Color(0xFFE4E4E7),
         )
     }
 }

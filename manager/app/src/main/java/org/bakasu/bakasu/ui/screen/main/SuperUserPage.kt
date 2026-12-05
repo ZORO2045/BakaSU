@@ -518,7 +518,7 @@ private fun AppGroupItem(
     val cardConfig: CardConfig = koinInject()
 
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(16.dp),
         color = if (themeConfig.isEnableBlurExp) {
             Color.Transparent
         } else {
@@ -526,15 +526,11 @@ private fun AppGroupItem(
         },
         border = BorderStroke(
             width = 1.dp,
-            color = if (appGroup.allowSu) {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.48f)
-            } else {
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-            },
+            color = MaterialTheme.colorScheme.outlineVariant,
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(16.dp))
             .renderBackgroundBlur()
             .clickable(onClick = onClick),
     ) {

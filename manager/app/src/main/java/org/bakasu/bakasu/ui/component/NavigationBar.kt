@@ -5,37 +5,36 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -148,54 +147,47 @@ fun NavigationBar(
             }
         }
     } else if (isBottomBar) {
-        Box(
+        // Docked bar: full width, flush with the screen edge, separated from the
+        // content by a single hairline. Labels are always visible so the four
+        // destinations read at a glance.
+        Surface(
+            color = if (themeConfig.isEnableBlur) {
+                Color.Transparent
+            } else {
+                MaterialTheme.colorScheme.surfaceContainer.copy(
+                    alpha = cardConfig.cardAlpha.coerceAtLeast(0.94f),
+                )
+            },
             modifier = modifier
                 .fillMaxWidth()
-                .windowInsetsPadding(
-                    WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
-                )
-                .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Surface(
-                shape = RoundedCornerShape(30.dp),
-                color = if (themeConfig.isEnableBlur) {
-                    Color.Transparent
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(
-                        alpha = cardConfig.cardAlpha.coerceAtLeast(0.92f),
-                    )
-                },
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                .blurEffect(
+                    compensateHorizontalOverscroll = true,
+                    compensateVerticalOverscroll = true,
+                    useFixedSurfaceBoundsForOverscroll = true,
                 ),
-                shadowElevation = if (themeConfig.isEnableBlur) 0.dp else 12.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(30.dp))
-                    .blurEffect(
-                        compensateHorizontalOverscroll = true,
-                        compensateVerticalOverscroll = true,
-                        useFixedSurfaceBoundsForOverscroll = true,
-                    ),
-            ) {
+        ) {
+            Column {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 7.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
+                        .windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
+                        )
+                        .navigationBarsPadding()
+                        .height(68.dp)
+                        .padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     destinations.forEachIndexed { index, destination ->
-                        CapsuleNavigationItem(
+                        DockedNavigationItem(
                             isSelected = index == page,
                             destination = destination,
                             onClick = { handlePageChange(index) },
                             superuserCount = superuserCount,
                             moduleCount = moduleCount,
                             showNavigationBarBadge = showNavigationBarBadge,
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
@@ -242,80 +234,79 @@ fun NavigationBar(
 }
 
 @Composable
-private fun CapsuleNavigationItem(
+private fun DockedNavigationItem(
     isSelected: Boolean,
     destination: BottomBarDestination,
     onClick: () -> Unit,
     superuserCount: Int,
     moduleCount: Int,
     showNavigationBarBadge: Boolean,
+    modifier: Modifier = Modifier,
 ) {
-    val bgColor by animateColorAsState(
+    val indicatorColor by animateColorAsState(
         targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+            MaterialTheme.colorScheme.surfaceContainerHighest
         } else {
             Color.Transparent
         },
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "capsule_bg",
+        label = "nav_indicator",
     )
     val contentColor by animateColorAsState(
         targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.primary
+            MaterialTheme.colorScheme.onSurface
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         },
-        label = "capsule_fg",
+        label = "nav_content",
     )
 
-    Row(
-        modifier = Modifier
-            .clip(CircleShape)
-            .background(bgColor)
+    Column(
+        modifier = modifier
+            .fillMaxHeight()
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = onClick,
-            )
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            ),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        BadgedBox(
-            badge = {
-                DestinationBadge(
-                    dest = destination,
-                    superUser = superuserCount,
-                    module = moduleCount,
-                    show = showNavigationBarBadge,
-                )
-            },
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .background(indicatorColor)
+                .padding(horizontal = 18.dp, vertical = 4.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = if (isSelected) destination.iconSelected else destination.iconNotSelected,
-                contentDescription = stringResource(destination.label),
-                tint = contentColor,
-                modifier = Modifier.size(22.dp),
-            )
-        }
-
-        AnimatedVisibility(
-            visible = isSelected,
-            enter = fadeIn() + expandHorizontally(),
-            exit = fadeOut() + shrinkHorizontally(),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = stringResource(destination.label),
-                    color = contentColor,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
+            BadgedBox(
+                badge = {
+                    DestinationBadge(
+                        dest = destination,
+                        superUser = superuserCount,
+                        module = moduleCount,
+                        show = showNavigationBarBadge,
+                    )
+                },
+            ) {
+                Icon(
+                    imageVector = if (isSelected) destination.iconSelected else destination.iconNotSelected,
+                    contentDescription = stringResource(destination.label),
+                    tint = contentColor,
+                    modifier = Modifier.size(22.dp),
                 )
             }
         }
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = stringResource(destination.label),
+            color = contentColor,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
