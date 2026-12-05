@@ -26,10 +26,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -87,6 +89,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -874,17 +877,21 @@ private fun StatusCard(
                 else -> "Built-in"
             }
 
-            val workingGreen = if (isDark) Color(0xFF22C55E) else Color(0xFF16A34A)
             val accent = if (systemStatus.isSafeMode) {
                 MaterialTheme.colorScheme.tertiary
             } else {
-                workingGreen
+                MaterialTheme.colorScheme.primary
+            }
+            val accentContainer = if (systemStatus.isSafeMode) {
+                MaterialTheme.colorScheme.tertiaryContainer
+            } else {
+                MaterialTheme.colorScheme.primaryContainer
             }
 
             val tintedBg = if (themeConfig.isEnableBlurExp) {
-                accent.copy(alpha = 0.16f)
+                accentContainer.copy(alpha = 0.45f)
             } else {
-                accent.copy(alpha = if (isDark) 0.18f else 0.12f).compositeOver(surfaceBase)
+                accentContainer.copy(alpha = if (isDark) 0.55f else 0.65f).compositeOver(surfaceBase)
             }
 
             val pulseTransition = rememberInfiniteTransition(label = "hero_pulse")
@@ -902,8 +909,8 @@ private fun StatusCard(
                 shape = RoundedCornerShape(26.dp),
                 color = tintedBg,
                 border = BorderStroke(
-                    width = 1.5.dp,
-                    color = accent.copy(alpha = 0.7f),
+                    width = 1.dp,
+                    color = accent.copy(alpha = 0.45f),
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -916,9 +923,9 @@ private fun StatusCard(
                         .background(
                             Brush.linearGradient(
                                 colors = listOf(
-                                    accent.copy(alpha = 0.28f),
-                                    accent.copy(alpha = 0.12f),
-                                    accent.copy(alpha = 0.04f),
+                                    accent.copy(alpha = 0.16f),
+                                    accent.copy(alpha = 0.06f),
+                                    Color.Transparent,
                                 ),
                             ),
                         )
@@ -1004,75 +1011,48 @@ private fun StatusCard(
                             }
                         }
 
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow.copy(
-                                alpha = cardConfig.cardAlpha.coerceAtLeast(0.75f),
-                            ),
-                            border = BorderStroke(
-                                1.dp,
-                                accent.copy(alpha = 0.28f),
-                            ),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
+                        HorizontalDivider(color = accent.copy(alpha = 0.18f))
+
+                        if (uiState.isSimpleMode) {
+                            Text(
+                                text = stringResource(
+                                    R.string.home_short_info,
+                                    uiState.systemInfo.superuserCount,
+                                    uiState.systemInfo.moduleCount,
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        } else {
                             Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(IntrinsicSize.Min),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                if (uiState.isSimpleMode) {
-                                    Text(
-                                        text = stringResource(
-                                            R.string.home_short_info,
-                                            uiState.systemInfo.superuserCount,
-                                            uiState.systemInfo.moduleCount,
-                                        ),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = FontWeight.Medium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.weight(1f),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                } else {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = stringResource(R.string.home_kernel_version),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                        Text(
-                                            text = if (systemStatus.isManager && !systemStatus.ksuFullVersion.isNullOrBlank()) {
-                                                systemStatus.ksuFullVersion.orEmpty()
-                                            } else {
-                                                systemStatus.ksuVersion?.toString() ?: "-"
-                                            },
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontFamily = FontFamily.Monospace,
-                                            fontWeight = FontWeight.Bold,
-                                            color = accent,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                    Spacer(Modifier.width(10.dp))
-                                    Column(horizontalAlignment = Alignment.End) {
-                                        Text(
-                                            text = stringResource(R.string.home_manager_version),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                        Text(
-                                            text = uiState.systemInfo.managerVersion.first,
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontFamily = FontFamily.Monospace,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                }
+                                VersionInfo(
+                                    label = stringResource(R.string.home_kernel_version),
+                                    value = if (systemStatus.isManager && !systemStatus.ksuFullVersion.isNullOrBlank()) {
+                                        systemStatus.ksuFullVersion.orEmpty()
+                                    } else {
+                                        systemStatus.ksuVersion?.toString() ?: "-"
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                )
+                                VerticalDivider(
+                                    modifier = Modifier
+                                        .fillMaxHeight()
+                                        .padding(horizontal = 12.dp, vertical = 2.dp),
+                                    color = accent.copy(alpha = 0.18f),
+                                )
+                                VersionInfo(
+                                    label = stringResource(R.string.home_manager_version),
+                                    value = uiState.systemInfo.managerVersion.first,
+                                    modifier = Modifier.weight(1f),
+                                )
                             }
                         }
                     }
@@ -1183,6 +1163,35 @@ private fun StatusCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun VersionInfo(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleSmall,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
