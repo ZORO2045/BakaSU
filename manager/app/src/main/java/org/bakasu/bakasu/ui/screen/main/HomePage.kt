@@ -160,6 +160,7 @@ fun HomePage(
     val context = LocalContext.current
     val viewModel = koinViewModel<HomeViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val themeConfig: ThemeConfig = koinInject()
 
     LaunchedEffect(Unit) {
         viewModel.dispatch(HomeUiAction.AwaitInitialData)
@@ -212,207 +213,234 @@ fun HomePage(
             )
         },
     ) { innerPadding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .blurSource()
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
-                .verticalScroll(scrollState)
-                .padding(
-                    top = innerPadding.calculateTopPadding() + 6.dp,
-                    start = 16.dp,
-                    end = 16.dp,
-                ),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
+                .blurSource(),
         ) {
-            if (uiState.isCoreDataLoaded) {
-                if (uiState.systemStatus.isManager && !uiState.systemStatus.isFullFeatured) {
-                    if ((
-                            uiState.systemStatus.kernelUAPIVersion
-                                ?: 1
-                            ) > uiState.systemStatus.managerUAPIVersion
-                    ) {
-                        WarningCard(
-                            message = stringResource(R.string.require_manager_version),
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.TwoTone.Error,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onErrorContainer,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            },
-                            onClick = {
-                                if (uiState.systemStatus.isLateLoadMode) return@WarningCard
-                                navigator.push(Route.Install(preselectedKernelUri = null))
-                            },
-                        )
-                    } else {
-                        WarningCard(
-                            message = if (uiState.systemStatus.lkmMode == true) {
-                                stringResource(R.string.require_kernel_version)
-                            } else {
-                                stringResource(R.string.require_kernel_version_gki)
-                            },
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.TwoTone.Error,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onErrorContainer,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            },
-                            onClick = {
-                                if (uiState.systemStatus.isLateLoadMode) return@WarningCard
-                                navigator.push(Route.Install(preselectedKernelUri = null))
-                            },
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                }
-
-                if (BuildConfig.DEBUG) {
-                    WarningCard(
-                        message = stringResource(R.string.debug_version_notice),
-                        icon = {
-                            Icon(
-                                imageVector = Icons.TwoTone.Error,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onErrorContainer,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        },
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                }
-
-                if (BuildConfig.IS_PR_BUILD || uiState.systemStatus.isPrBuild) {
-                    WarningCard(
-                        message = stringResource(
-                            id = R.string.home_pr_build_warning,
+            if (
+                uiState.isCoreDataLoaded &&
+                uiState.systemStatus.ksuVersion != null &&
+                !uiState.systemStatus.isSafeMode
+            ) {
+                val isDark = isInDarkTheme(themeConfig.forceDarkMode)
+                val auraColor = if (isDark) Color(0xFF22C55E) else Color(0xFF16A34A)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(innerPadding.calculateTopPadding() + 210.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    auraColor.copy(alpha = if (isDark) 0.13f else 0.08f),
+                                    Color.Transparent,
+                                ),
+                            ),
                         ),
-                        icon = {
-                            Icon(
-                                imageVector = Icons.TwoTone.Error,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onErrorContainer,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        },
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                }
+                )
+            }
 
-                if (uiState.systemStatus.kernelPatchImplementation == KernelPatchImplementation.OFFICIAL) {
-                    WarningCard(
-                        message = stringResource(
-                            R.string.conflict_with_apatch,
-                        ),
-                        icon = {
-                            Icon(
-                                imageVector = Icons.TwoTone.Error,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onErrorContainer,
-                                modifier = Modifier.size(18.dp),
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection)
+                    .verticalScroll(scrollState)
+                    .padding(
+                        top = innerPadding.calculateTopPadding() + 6.dp,
+                        start = 16.dp,
+                        end = 16.dp,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
+            ) {
+                if (uiState.isCoreDataLoaded) {
+                    if (uiState.systemStatus.isManager && !uiState.systemStatus.isFullFeatured) {
+                        if ((
+                                uiState.systemStatus.kernelUAPIVersion
+                                    ?: 1
+                                ) > uiState.systemStatus.managerUAPIVersion
+                        ) {
+                            WarningCard(
+                                message = stringResource(R.string.require_manager_version),
+                                icon = {
+                                    Icon(
+                                        imageVector = Icons.TwoTone.Error,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                },
+                                onClick = {
+                                    if (uiState.systemStatus.isLateLoadMode) return@WarningCard
+                                    navigator.push(Route.Install(preselectedKernelUri = null))
+                                },
                             )
-                        },
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                }
-
-                if (uiState.systemStatus.ksuVersion != null && !uiState.systemStatus.isRootAvailable) {
-                    WarningCard(
-                        message = stringResource(id = R.string.grant_root_failed),
-                        icon = {
-                            Icon(
-                                imageVector = Icons.TwoTone.Error,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onErrorContainer,
-                                modifier = Modifier.size(18.dp),
+                        } else {
+                            WarningCard(
+                                message = if (uiState.systemStatus.lkmMode == true) {
+                                    stringResource(R.string.require_kernel_version)
+                                } else {
+                                    stringResource(R.string.require_kernel_version_gki)
+                                },
+                                icon = {
+                                    Icon(
+                                        imageVector = Icons.TwoTone.Error,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                },
+                                onClick = {
+                                    if (uiState.systemStatus.isLateLoadMode) return@WarningCard
+                                    navigator.push(Route.Install(preselectedKernelUri = null))
+                                },
                             )
-                        },
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                }
-
-                StatusCard(
-                    uiState = uiState,
-                    onClickInstall = {
-                        if (uiState.systemStatus.isLateLoadMode) return@StatusCard
-                        navigator.push(Route.Install(preselectedKernelUri = null))
-                    },
-                    onClickJailbreak = {
-                        loadingDialog.showLoading()
-                        context.startService(Intent(context, MagicaService::class.java))
-                        scope.launch(Dispatchers.IO) {
-                            delay(30_000.milliseconds)
-                            withContext(Dispatchers.Main) {
-                                loadingDialog.hide()
-                                Toast.makeText(
-                                    context,
-                                    R.string.jailbreak_timeout,
-                                    Toast.LENGTH_LONG,
-                                ).show()
-                            }
                         }
-                    },
-                )
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            ManagerUpdateCard(uiState.stableManagerUpdate)
-            ManagerUpdateCard(uiState.betaManagerUpdate)
-            if (uiState.isBetaManagerUpdateCheckFailed) {
-                WarningCard(
-                    message = stringResource(R.string.beta_update_check_failed),
-                    icon = {
-                        Icon(
-                            imageVector = Icons.TwoTone.Error,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    },
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-            }
+                        Spacer(modifier = Modifier.height(10.dp))
+                    }
 
-            if (uiState.isExtendedDataLoaded) {
-                if (!uiState.isSimpleMode && uiState.systemStatus.ksuVersion != null) {
-                    BentoQuickCards(
+                    if (BuildConfig.DEBUG) {
+                        WarningCard(
+                            message = stringResource(R.string.debug_version_notice),
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.TwoTone.Error,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            },
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                    }
+
+                    if (BuildConfig.IS_PR_BUILD || uiState.systemStatus.isPrBuild) {
+                        WarningCard(
+                            message = stringResource(
+                                id = R.string.home_pr_build_warning,
+                            ),
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.TwoTone.Error,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            },
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                    }
+
+                    if (uiState.systemStatus.kernelPatchImplementation == KernelPatchImplementation.OFFICIAL) {
+                        WarningCard(
+                            message = stringResource(
+                                R.string.conflict_with_apatch,
+                            ),
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.TwoTone.Error,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            },
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                    }
+
+                    if (uiState.systemStatus.ksuVersion != null && !uiState.systemStatus.isRootAvailable) {
+                        WarningCard(
+                            message = stringResource(id = R.string.grant_root_failed),
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.TwoTone.Error,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            },
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                    }
+
+                    StatusCard(
+                        uiState = uiState,
+                        onClickInstall = {
+                            if (uiState.systemStatus.isLateLoadMode) return@StatusCard
+                            navigator.push(Route.Install(preselectedKernelUri = null))
+                        },
+                        onClickJailbreak = {
+                            loadingDialog.showLoading()
+                            context.startService(Intent(context, MagicaService::class.java))
+                            scope.launch(Dispatchers.IO) {
+                                delay(30_000.milliseconds)
+                                withContext(Dispatchers.Main) {
+                                    loadingDialog.hide()
+                                    Toast.makeText(
+                                        context,
+                                        R.string.jailbreak_timeout,
+                                        Toast.LENGTH_LONG,
+                                    ).show()
+                                }
+                            }
+                        },
+                    )
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                ManagerUpdateCard(uiState.stableManagerUpdate)
+                ManagerUpdateCard(uiState.betaManagerUpdate)
+                if (uiState.isBetaManagerUpdateCheckFailed) {
+                    WarningCard(
+                        message = stringResource(R.string.beta_update_check_failed),
+                        icon = {
+                            Icon(
+                                imageVector = Icons.TwoTone.Error,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        },
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                }
+
+                if (uiState.isExtendedDataLoaded) {
+                    if (!uiState.isSimpleMode && uiState.systemStatus.ksuVersion != null) {
+                        BentoQuickCards(
+                            systemStatus = uiState.systemStatus,
+                            systemInfo = uiState.systemInfo,
+                            onOpenSuperuser = {
+                                val idx = pages.indexOf(BottomBarDestination.SuperUser)
+                                if (idx >= 0) handlePageChange(idx)
+                            },
+                            onOpenModules = {
+                                val idx = pages.indexOf(BottomBarDestination.Module)
+                                if (idx >= 0) handlePageChange(idx)
+                            },
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
+
+                    InfoCard(
                         systemStatus = uiState.systemStatus,
                         systemInfo = uiState.systemInfo,
-                        onOpenSuperuser = {
-                            val idx = pages.indexOf(BottomBarDestination.SuperUser)
-                            if (idx >= 0) handlePageChange(idx)
-                        },
-                        onOpenModules = {
-                            val idx = pages.indexOf(BottomBarDestination.Module)
-                            if (idx >= 0) handlePageChange(idx)
+                        isSimpleMode = uiState.isSimpleMode,
+                        showHomeCardIcons = uiState.showHomeCardIcons,
+                        onOpenSusfs = {
+                            if (uiState.systemInfo.susfsVersionSupported) {
+                                navigator.push(Route.SuSFSConfig)
+                            }
                         },
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
                 }
 
-                InfoCard(
-                    systemStatus = uiState.systemStatus,
-                    systemInfo = uiState.systemInfo,
-                    isSimpleMode = uiState.isSimpleMode,
-                    showHomeCardIcons = uiState.showHomeCardIcons,
-                    onOpenSusfs = {
-                        if (uiState.systemInfo.susfsVersionSupported) {
-                            navigator.push(Route.SuSFSConfig)
-                        }
-                    },
-                )
-            }
+                if (!uiState.isSimpleMode) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    DonateCard(uiState.showHomeCardIcons)
+                    Spacer(modifier = Modifier.height(6.dp))
+                    LearnMoreCard(uiState.showHomeCardIcons)
+                }
 
-            if (!uiState.isSimpleMode) {
-                Spacer(modifier = Modifier.height(6.dp))
-                DonateCard(uiState.showHomeCardIcons)
-                Spacer(modifier = Modifier.height(6.dp))
-                LearnMoreCard(uiState.showHomeCardIcons)
+                Spacer(Modifier.height(bottomPadding + 16.dp))
             }
-
-            Spacer(Modifier.height(bottomPadding + 14.dp))
         }
     }
 
@@ -779,14 +807,40 @@ private fun TopBar(
     val themeConfig: ThemeConfig = koinInject()
     val cardConfig: CardConfig = koinInject()
     val navigator = LocalNavigator.current
+    val archLabel = remember {
+        val raw = Os.uname().machine
+        if (raw == "aarch64") "arm64" else raw
+    }
 
     LargeFlexibleTopAppBar(
         modifier = Modifier.blurEffect(),
         title = {
-            Text(
-                text = stringResource(R.string.app_name),
-                fontWeight = FontWeight.Black,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.app_name),
+                    fontWeight = FontWeight.Black,
+                )
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                    border = BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
+                    ),
+                ) {
+                    Text(
+                        text = archLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    )
+                }
+            }
         },
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor =
@@ -882,7 +936,7 @@ private fun StatusCard(
             val pulseTransition = rememberInfiniteTransition(label = "hero_pulse")
             val pulseScale by pulseTransition.animateFloat(
                 initialValue = 0.85f,
-                targetValue = 1.7f,
+                targetValue = 1.75f,
                 animationSpec = infiniteRepeatable(
                     animation = tween(1400, easing = FastOutSlowInEasing),
                     repeatMode = RepeatMode.Reverse,
@@ -928,7 +982,7 @@ private fun StatusCard(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(11.dp),
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Box(
@@ -936,7 +990,7 @@ private fun StatusCard(
                                             .size(16.dp)
                                             .scale(pulseScale)
                                             .clip(CircleShape)
-                                            .background(accent.copy(alpha = 0.34f)),
+                                            .background(accent.copy(alpha = 0.36f)),
                                     )
                                     Box(
                                         modifier = Modifier
@@ -955,11 +1009,11 @@ private fun StatusCard(
 
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
-                                color = accent.copy(alpha = 0.18f),
-                                border = BorderStroke(1.dp, accent.copy(alpha = 0.4f)),
+                                color = accent.copy(alpha = 0.16f),
+                                border = BorderStroke(1.dp, accent.copy(alpha = 0.42f)),
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                                 ) {
@@ -973,35 +1027,27 @@ private fun StatusCard(
                                         text = workingModeSurfaceText,
                                         color = accent,
                                         style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.ExtraBold,
                                     )
                                 }
                             }
                         }
 
-                        if (systemStatus.isLateLoadMode || Os.uname().machine != "aarch64") {
+                        if (systemStatus.isLateLoadMode) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                if (systemStatus.isLateLoadMode) {
-                                    HeroPillBadge(
-                                        text = stringResource(id = R.string.jailbreak_mode),
-                                        color = accent,
-                                    )
-                                }
-                                if (Os.uname().machine != "aarch64") {
-                                    HeroPillBadge(
-                                        text = Os.uname().machine,
-                                        color = accent,
-                                    )
-                                }
+                                HeroPillBadge(
+                                    text = stringResource(id = R.string.jailbreak_mode),
+                                    color = accent,
+                                )
                             }
                         }
 
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(15.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerLow.copy(
                                 alpha = cardConfig.cardAlpha.coerceAtLeast(0.75f),
                             ),
@@ -1012,7 +1058,7 @@ private fun StatusCard(
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 11.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -1247,7 +1293,7 @@ private fun BentoMetricCard(
     val cardConfig: CardConfig = koinInject()
 
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(22.dp),
         color = if (themeConfig.isEnableBlurExp) {
             Color.Transparent
         } else {
@@ -1255,55 +1301,68 @@ private fun BentoMetricCard(
         },
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
         modifier = modifier
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(22.dp))
             .renderBackgroundBlur()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
     ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        Box(
+            modifier = Modifier
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(
+                            accentColor.copy(alpha = 0.11f),
+                            Color.Transparent,
+                        ),
+                    ),
+                )
+                .padding(14.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(accentColor.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(11.dp),
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = accentColor,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(1.dp),
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Black,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (onClick != null) {
-                Icon(
-                    imageVector = Icons.TwoTone.ChevronRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
-                )
+                Surface(
+                    shape = RoundedCornerShape(13.dp),
+                    color = accentColor.copy(alpha = 0.16f),
+                    border = BorderStroke(1.dp, accentColor.copy(alpha = 0.28f)),
+                    modifier = Modifier.size(40.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = accentColor,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(1.dp),
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = value,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Black,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (onClick != null) {
+                    Icon(
+                        imageVector = Icons.TwoTone.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
             }
         }
     }
@@ -1353,6 +1412,8 @@ private fun BentoInfoRow(
     title: String,
     value: String,
     icon: ImageVector?,
+    iconTint: Color = MaterialTheme.colorScheme.primary,
+    badgeColor: Color? = null,
     mono: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
@@ -1372,15 +1433,15 @@ private fun BentoInfoRow(
             if (icon != null) {
                 Box(
                     modifier = Modifier
-                        .size(28.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)),
+                        .size(30.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(iconTint.copy(alpha = 0.13f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = iconTint,
                         modifier = Modifier.size(16.dp),
                     )
                 }
@@ -1394,14 +1455,33 @@ private fun BentoInfoRow(
             )
         }
         Spacer(Modifier.width(12.dp))
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontFamily = if (mono) FontFamily.Monospace else FontFamily.Default,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+        if (badgeColor != null) {
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = badgeColor.copy(alpha = 0.15f),
+                border = BorderStroke(1.dp, badgeColor.copy(alpha = 0.30f)),
+            ) {
+                Text(
+                    text = value,
+                    color = badgeColor,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontFamily = if (mono) FontFamily.Monospace else FontFamily.Default,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                )
+            }
+        } else {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyMedium,
+                fontFamily = if (mono) FontFamily.Monospace else FontFamily.Default,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -1423,8 +1503,8 @@ fun LearnMoreCard(showIcon: Boolean) {
             if (showIcon) {
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(11.dp))
                         .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -1451,12 +1531,20 @@ fun LearnMoreCard(showIcon: Boolean) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Icon(
-                imageVector = Icons.TwoTone.ChevronRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
-            )
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.size(30.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.TwoTone.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
         }
     }
 }
@@ -1478,8 +1566,8 @@ fun DonateCard(showIcon: Boolean) {
             if (showIcon) {
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(11.dp))
                         .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.14f)),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -1506,12 +1594,20 @@ fun DonateCard(showIcon: Boolean) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Icon(
-                imageVector = Icons.TwoTone.ChevronRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
-            )
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.size(30.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.TwoTone.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
         }
     }
 }
@@ -1524,6 +1620,9 @@ private fun InfoCard(
     showHomeCardIcons: Boolean,
     onOpenSusfs: () -> Unit,
 ) {
+    val themeConfig: ThemeConfig = koinInject()
+    val isDark = isInDarkTheme(themeConfig.forceDarkMode)
+    val workingGreen = if (isDark) Color(0xFF22C55E) else Color(0xFF16A34A)
     val managersList = systemInfo.managersList
     val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
     val showHeroKernelInfo = systemStatus.ksuVersion != null && !isSimpleMode
@@ -1577,6 +1676,8 @@ private fun InfoCard(
                 title = stringResource(R.string.home_susfs_version),
                 value = systemInfo.susfsVersion,
                 icon = Icons.TwoTone.Settings.takeIf { showHomeCardIcons },
+                iconTint = MaterialTheme.colorScheme.secondary,
+                badgeColor = MaterialTheme.colorScheme.primary,
                 mono = true,
                 onClick = if (systemInfo.susfsVersionSupported) onOpenSusfs else null,
             )
@@ -1586,10 +1687,14 @@ private fun InfoCard(
     Spacer(Modifier.height(6.dp))
 
     BentoSectionPanel(title = stringResource(R.string.home_status_info)) {
+        val isEnforcing = systemInfo.selinuxStatus.equals("Enforcing", ignoreCase = true)
+        val selinuxBadgeColor = if (isEnforcing) workingGreen else MaterialTheme.colorScheme.error
         BentoInfoRow(
             title = stringResource(R.string.home_selinux_status),
             value = systemInfo.selinuxStatus,
             icon = Icons.TwoTone.Security.takeIf { showHomeCardIcons },
+            iconTint = selinuxBadgeColor,
+            badgeColor = selinuxBadgeColor,
         )
 
         val seccompDisplay = when (systemInfo.seccompStatus) {
@@ -1641,6 +1746,8 @@ private fun InfoCard(
                 title = stringResource(R.string.home_hook_type),
                 value = systemStatus.hookType,
                 icon = Icons.TwoTone.Tune.takeIf { showHomeCardIcons },
+                iconTint = MaterialTheme.colorScheme.secondary,
+                badgeColor = MaterialTheme.colorScheme.primary,
             )
         }
 
@@ -1659,6 +1766,7 @@ private fun InfoCard(
                 title = stringResource(R.string.home_meta_module_implement),
                 value = systemInfo.metaModuleImplement,
                 icon = Icons.TwoTone.Extension.takeIf { showHomeCardIcons },
+                iconTint = MaterialTheme.colorScheme.secondary,
             )
         }
     }
