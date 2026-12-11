@@ -336,7 +336,8 @@ private fun NavigationRailItem(
         onClick = onClick,
         colors = WideNavigationRailItemDefaults.colors(
             selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            selectedTextColor = MaterialTheme.colorScheme.primary,
+            selectedTextColorTopIconPosition = MaterialTheme.colorScheme.primary,
+            selectedTextColorStartIconPosition = MaterialTheme.colorScheme.onPrimaryContainer,
             selectedIndicatorColor = MaterialTheme.colorScheme.primaryContainer,
             unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
             unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
