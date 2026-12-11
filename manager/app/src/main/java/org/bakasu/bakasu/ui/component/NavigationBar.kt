@@ -155,9 +155,7 @@ fun NavigationBar(
             color = if (themeConfig.isEnableBlur) {
                 Color.Transparent
             } else {
-                MaterialTheme.colorScheme.surfaceContainer.copy(
-                    alpha = cardConfig.cardAlpha.coerceAtLeast(0.94f),
-                )
+                MaterialTheme.colorScheme.surfaceContainer
             },
             modifier = modifier
                 .fillMaxWidth()
@@ -244,10 +242,9 @@ private fun DockedNavigationItem(
     showNavigationBarBadge: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    // The selected pill, icon and label all follow the active theme colors.
     val indicatorColor by animateColorAsState(
         targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.primaryContainer
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
         } else {
             Color.Transparent
         },
@@ -256,20 +253,13 @@ private fun DockedNavigationItem(
     )
     val iconColor by animateColorAsState(
         targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.onPrimaryContainer
+            MaterialTheme.colorScheme.primary
         } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
+            MaterialTheme.colorScheme.onSurface
         },
         label = "nav_icon",
     )
-    val labelColor by animateColorAsState(
-        targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        label = "nav_label",
-    )
+    val labelColor = iconColor
 
     Column(
         modifier = modifier
@@ -335,12 +325,12 @@ private fun NavigationRailItem(
         selected = isSelected,
         onClick = onClick,
         colors = WideNavigationRailItemDefaults.colors(
-            selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            selectedIconColor = MaterialTheme.colorScheme.primary,
             selectedTextColorTopIconPosition = MaterialTheme.colorScheme.primary,
-            selectedTextColorStartIconPosition = MaterialTheme.colorScheme.onPrimaryContainer,
-            selectedIndicatorColor = MaterialTheme.colorScheme.primaryContainer,
-            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            selectedTextColorStartIconPosition = MaterialTheme.colorScheme.primary,
+            selectedIndicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+            unselectedIconColor = MaterialTheme.colorScheme.onSurface,
+            unselectedTextColor = MaterialTheme.colorScheme.onSurface,
         ),
         icon = {
             BadgedBox(
