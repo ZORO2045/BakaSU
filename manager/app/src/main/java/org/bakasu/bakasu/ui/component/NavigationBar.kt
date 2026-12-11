@@ -44,6 +44,7 @@ import androidx.compose.material3.WideNavigationRail
 import androidx.compose.material3.WideNavigationRailColors
 import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.material3.WideNavigationRailItem
+import androidx.compose.material3.WideNavigationRailItemDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -243,22 +244,31 @@ private fun DockedNavigationItem(
     showNavigationBarBadge: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    // The selected pill, icon and label all follow the active theme colors.
     val indicatorColor by animateColorAsState(
         targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.surfaceContainerHighest
+            MaterialTheme.colorScheme.primaryContainer
         } else {
             Color.Transparent
         },
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "nav_indicator",
     )
-    val contentColor by animateColorAsState(
+    val iconColor by animateColorAsState(
         targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.onSurface
+            MaterialTheme.colorScheme.onPrimaryContainer
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         },
-        label = "nav_content",
+        label = "nav_icon",
+    )
+    val labelColor by animateColorAsState(
+        targetValue = if (isSelected) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        label = "nav_label",
     )
 
     Column(
@@ -292,7 +302,7 @@ private fun DockedNavigationItem(
                 Icon(
                     imageVector = if (isSelected) destination.iconSelected else destination.iconNotSelected,
                     contentDescription = stringResource(destination.label),
-                    tint = contentColor,
+                    tint = iconColor,
                     modifier = Modifier.size(22.dp),
                 )
             }
@@ -300,7 +310,7 @@ private fun DockedNavigationItem(
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = stringResource(destination.label),
-            color = contentColor,
+            color = labelColor,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 1,
@@ -310,6 +320,7 @@ private fun DockedNavigationItem(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun NavigationRailItem(
     isSelected: Boolean,
@@ -323,6 +334,13 @@ private fun NavigationRailItem(
         railExpanded = false,
         selected = isSelected,
         onClick = onClick,
+        colors = WideNavigationRailItemDefaults.colors(
+            selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            selectedTextColor = MaterialTheme.colorScheme.primary,
+            selectedIndicatorColor = MaterialTheme.colorScheme.primaryContainer,
+            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
         icon = {
             BadgedBox(
                 badge = {
