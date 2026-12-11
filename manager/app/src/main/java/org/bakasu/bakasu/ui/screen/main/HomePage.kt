@@ -105,6 +105,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -735,9 +736,11 @@ private fun ManagerUpdateCardContent(updateInfo: ManagerUpdateInfo) {
         },
     )
 
+    val updateCardColor = lerp(MaterialTheme.colorScheme.primary, Color.White, 0.72f)
+
     WarningCard(
         message = message,
-        color = MaterialTheme.colorScheme.outlineVariant,
+        color = updateCardColor,
         icon = {
             Icon(
                 imageVector = Icons.TwoTone.Info,
